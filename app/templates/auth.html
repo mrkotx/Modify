@@ -1,0 +1,37 @@
+<h1 style="display: inline-block; margin-right: 20px;"><a href="/" style="text-decoration: none; color: black;">Modify</a></h1>
+<a href="/"><button>На главную</button></a>
+<h2>Авторизация</h2>
+<hr>
+
+<p>
+    <button onclick="document.getElementById('login_box').style.display='block'; document.getElementById('reg_box').style.display='none';">
+        Вход
+    </button>
+    <button onclick="document.getElementById('login_box').style.display='none'; document.getElementById('reg_box').style.display='block';">
+        Регистрация
+    </button>
+</p>
+
+<div id="login_box">
+    <h2>Вход в аккаунт</h2>
+    <form action="/login" method="post">
+        <p><input type="text" name="username" placeholder="Логин (username)" required></p>
+        <p><input type="password" name="password" placeholder="Пароль" required></p>
+        <button type="submit">Войти</button>
+    </form>
+</div>
+
+<div id="reg_box" style="display: none;">
+    <h2>Регистрация</h2>
+    <form action="/register" method="post">
+        <p><input type="text" name="username" placeholder="Придумайте логин" required></p>
+        <p><input type="password" name="password" placeholder="Придумайте пароль" required></p>
+        <p>Роль:
+            <select name="role">
+                <option value="игрок">Игрок</option>
+                <option value="автор">Автор модов</option>
+            </select>
+        </p>
+        <button type="submit">Зарегистрироваться</button>
+    </form>
+</div>
