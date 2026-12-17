@@ -5,9 +5,29 @@ from pathlib import Path
 from datetime import date
 import sqlite3
 
+try:
+    from app.steam_api import get_steam_game_info
+except ImportError:
+    from steam_api import get_steam_game_info
+
 gen_dir = Path(__file__).resolve().parent.parent
 
 app = FastAPI()
+
+
+def render_steam_card(game_name: str) -> str:
+    steam_info = get_steam_game_info(game_name)
+    if not steam_info:
+        return ''
+    return f'''
+    <div style="margin: 10px 0;">
+        <img src="{steam_info['image']}" alt="{game_name}" width="320">
+        <p>Steam: <b>{steam_info['name']}</b> | Цена в Steam: {steam_info['price']} |
+        Metascore: {steam_info['metascore']} |
+        <a href="{steam_info['steam_url']}" target="_blank"><button>Открыть в Steam</button></a></p>
+    </div>
+    <hr>
+    '''
 
 
 # GET
@@ -34,6 +54,8 @@ def menu(game: str = None, search: str = None):
                      f'Категория: {category} | Оценка: {rating} | Скачиваний: {downloads}</p>')
     elif game:
         html += '<a href="/"><button>Назад</button></a>'
+        html += f'<h2>{game}</h2>'
+        html += render_steam_card(game)
         cursor.execute('SELECT mod_id, title, game, category, downloads, rating FROM mods WHERE game = ?', (game,))
         mods = cursor.fetchall()
         for mod_id, title, game, category, downloads, rating in mods:
@@ -64,15 +86,23 @@ def profile(username: str = None, current_user: str = Cookie(default=None)):
         cursor = conn.cursor()
         cursor.execute("SELECT username, role, registration_date FROM users WHERE username = ?", (target_user,))
         info = cursor.fetchall()
+
+        # вывод данных профиля
         for username, role, registration_date in info:
             html += f'<h1> {username} </h1>'
             html += f'<p> {role} </p>'
             html += f'<p> Дата регистрации: {registration_date} </p>'
+
+            # проверка на свой профиль или чужой
             if target_user == current_user:
+                if role == 'автор':
+                    html += f'<p><a href="/new_mod"><button> Создать мод </button></a></p>'
                 html += '<p><a href="/logout"><button>Выйти из аккаунта</button></a></p>'
         cursor.execute("SELECT mod_id, title, game, category, downloads, rating FROM mods WHERE author = ?",
                        (target_user,))
         profile_mods = cursor.fetchall()
+
+        # перечисление модов профиля
         for mod_id, title, game, category, downloads, rating in profile_mods:
             html += (f'<p><a href="/mod?mod_id={mod_id}"><button>{title}</button></a> | {game} | '
                      f'Категория: {category} | Оценка: {rating} | Скачиваний: {downloads}</p>')
@@ -98,6 +128,7 @@ def mode(mod_id: int, current_user : str = Cookie(default=None)):
     for title, description, game, category, author, downloads, rating, upload_date in mod_deploy:
         html += f'<p><h1>{title}</h1></p>'
         html += f'<p> Игра: {game}</p>'
+        html += render_steam_card(game)
         html += f'<p> Категория: {category}</p>'
         html += f'<p> Дата обновления: {upload_date}</p>'
         html += f'<p> Автор: <a href="/profile?username={author}"><button> {author} </button></a></p>'
@@ -125,6 +156,12 @@ def mode(mod_id: int, current_user : str = Cookie(default=None)):
         html += f'<p>{text}</p>'
     conn.close()
     return html
+
+@app.get("/new_mod", response_class=HTMLResponse)
+def new_mod(current_user : str = Cookie(default=None)):
+    if not current_user:
+        return RedirectResponse(url="/profile", status_code=303)
+    return (gen_dir / 'app' / 'templates' / 'new_mod.html').read_text(encoding='utf-8')
 
 
 @app.get('/download')
@@ -197,6 +234,27 @@ def logout():
     response = RedirectResponse(url='/', status_code=303)
     response.delete_cookie(key='current_user')
     return response
+
+@app.post('/add_mod')
+def add_mod(current_user : str = Cookie(default=None),
+            title : str = Form(...),
+            game : str = Form(...),
+            category : str = Form(...),
+            desc : str = Form(...),
+            has_instructions : bool = Form(False)):
+    if not current_user:
+        return RedirectResponse(url='/profile', status_code=303)
+    conn = sqlite3.connect(gen_dir / 'db' / 'modify.db')
+    cursor = conn.cursor()
+    rating = 0
+    downloads = 0
+    today = str(date.today())
+    new_id = cursor.execute("SELECT MAX(mod_id) FROM mods").fetchone()[0] + 1
+    cursor.execute("INSERT INTO mods (mod_id, title, game, category, author, description, has_instructions, rating, downloads, upload_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                   (new_id, title, game, category, current_user, desc, int(has_instructions), rating, downloads, today))
+    conn.commit()
+    conn.close()
+    return RedirectResponse(url="/profile", status_code=303)
 
 @app.post('/add_comment')
 def add_comment(mod_id: int = Form(...),
