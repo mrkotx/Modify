@@ -1,0 +1,39 @@
+<h1 style="display: inline-block; margin-right: 20px;"><a href="/" style="text-decoration: none; color: black;">Modify</a></h1>
+<a href="/profile"><button>Назад в профиль</button></a>
+<h2>Публикация нового мода</h2>
+<hr>
+
+<form action="/add_mod" method="post">
+    <p><input type="text" name="title" placeholder="Название мода" required></p>
+    <p>Игра:
+        <select name="game" required>
+            <option value="Minecraft">Minecraft</option>
+            <option value="The Elder Scrolls V: Skyrim">The Elder Scrolls V: Skyrim</option>
+            <option value="The Witcher 3">The Witcher 3</option>
+            <option value="Fallout 4">Fallout 4</option>
+            <option value="Baldur's Gate 3">Baldur's Gate 3</option>
+            <option value="Stardew Valley">Stardew Valley</option>
+            <option value="GTA V">GTA V</option>
+            <option value="Cyberpunk 2077">Cyberpunk 2077</option>
+        </select>
+    </p>
+    <p>Категория:
+        <select name="category" required>
+            <option value="Утилиты и инструменты">Утилиты и инструменты</option>
+            <option value="Русификаторы и озвучка">Русификаторы и озвучка</option>
+            <option value="Интерфейс и HUD">Интерфейс и HUD</option>
+            <option value="Оружие и броня">Оружие и броня</option>
+            <option value="Исправление ошибок (Патчи)">Исправление ошибок (Патчи)</option>
+            <option value="Графика и визуал">Графика и визуал</option>
+            <option value="Геймплей и механики">Геймплей и механики</option>
+            <option value="Квесты и локации">Квесты и локации</option>
+        </select>
+    </p>
+    <p>
+        <label>
+            <input type="checkbox" name="has_instructions" value="1"> Есть инструкция по установке
+        </label>
+    </p>
+    <p><textarea name="desc" rows="5" cols="50" placeholder="Описание и порядок установки мода..." required></textarea></p>
+    <button type="submit">Опубликовать</button>
+</form>
