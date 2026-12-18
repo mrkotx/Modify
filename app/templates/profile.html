@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}{{ target_user }} — Профиль | Modify{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    {% if not username_param %}
+        <a href="/" class="btn-pixel-secondary">На главную</a>
+    {% else %}
+        <button type="button" onclick="history.back()" class="btn-pixel-secondary">Назад</button>
+    {% endif %}
+</div>
+
+{% if info %}
+    {% for uname, role, registration_date in info %}
+        <div class="pixel-window mb-4">
+            <div class="retro-bar">
+                <span class="retro-bar-title">PROFILE // {{ uname }}</span>
+                <span class="retro-controls">
+                    <span class="retro-ctrl">_</span>
+                    <span class="retro-ctrl">□</span>
+                    <span class="retro-ctrl">x</span>
+                </span>
+            </div>
+            <div class="p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <span class="tag-flat {% if role == 'автор' %}tag-flat-green{% endif %} mb-2">{{ role }}</span>
+                    <h1 class="h3 fw-bold mb-1">{{ uname }}</h1>
+                    <p class="text-secondary mb-0">Дата регистрации: {{ registration_date }}</p>
+                </div>
+                {% if target_user == current_user %}
+                    <div class="d-flex flex-wrap gap-2">
+                        {% if role == 'автор' %}
+                            <a href="/new_mod" class="btn-pixel-primary">Создать мод</a>
+                        {% endif %}
+                        <a href="/logout" class="btn-pixel-danger">Выйти из аккаунта</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endfor %}
+{% else %}
+    <div class="pixel-window mb-4 p-4">
+        <h1 class="h4 fw-bold mb-1">{{ target_user }}</h1>
+        <p class="text-secondary mb-2">Пользователь не найден в таблице users</p>
+        {% if target_user == current_user %}
+            <a href="/logout" class="btn-pixel-danger">Выйти из аккаунта</a>
+        {% endif %}
+    </div>
+{% endif %}
+
+<div class="mods-wall-wrap">
+    <img src="/static/img/cat_peek.svg" alt="Modify mascot" class="mascot-peek">
+    <div class="pixel-window">
+        <div class="retro-bar">
+            <span class="retro-bar-title">PROFILE_MODS // {{ profile_mods|length }}</span>
+            <span class="retro-controls">
+                <span class="retro-ctrl">_</span>
+                <span class="retro-ctrl">□</span>
+                <span class="retro-ctrl">x</span>
+            </span>
+        </div>
+        <div class="p-3">
+            {% if profile_mods %}
+                {% for mod_id, title, game, category, downloads, rating in profile_mods %}
+                    <div class="mod-item">
+                        <div>
+                            <div class="mb-1">
+                                <a href="/mod?mod_id={{ mod_id }}" class="mod-item-title">{{ title }}</a>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="tag-flat">{{ game }}</span>
+                                <span class="tag-flat">{{ category }}</span>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-3" style="font-size: 12px;">
+                            <span class="text-secondary">Оценка: <strong class="text-light">{{ rating }}</strong></span>
+                            <span class="text-secondary">Скачиваний: <strong class="text-light">{{ downloads }}</strong></span>
+                            <a href="/mod?mod_id={{ mod_id }}" class="btn-pixel-secondary">Открыть</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-secondary mb-0">У этого профиля пока нет модов.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

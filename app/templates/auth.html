@@ -1,37 +1,105 @@
-<h1 style="display: inline-block; margin-right: 20px;"><a href="/" style="text-decoration: none; color: black;">Modify</a></h1>
-<a href="/"><button>На главную</button></a>
-<h2>Авторизация</h2>
-<hr>
+{% extends "base.html" %}
 
-<p>
-    <button onclick="document.getElementById('login_box').style.display='block'; document.getElementById('reg_box').style.display='none';">
-        Вход
-    </button>
-    <button onclick="document.getElementById('login_box').style.display='none'; document.getElementById('reg_box').style.display='block';">
-        Регистрация
-    </button>
-</p>
+{% block title %}Авторизация | Modify{% endblock %}
 
-<div id="login_box">
-    <h2>Вход в аккаунт</h2>
-    <form action="/login" method="post">
-        <p><input type="text" name="username" placeholder="Логин (username)" required></p>
-        <p><input type="password" name="password" placeholder="Пароль" required></p>
-        <button type="submit">Войти</button>
-    </form>
+{% block content %}
+<div class="row justify-content-center py-4">
+    <div class="col-md-7 col-lg-5">
+        <div class="pixel-window">
+            <div class="retro-bar">
+                <span class="retro-bar-title">AUTH // USER</span>
+                <span class="retro-controls">
+                    <span class="retro-ctrl">_</span>
+                    <span class="retro-ctrl">□</span>
+                    <span class="retro-ctrl">x</span>
+                </span>
+            </div>
+            <div class="p-4">
+                <div class="d-flex gap-2 mb-4">
+                    <button
+                        type="button"
+                        id="tabLoginBtn"
+                        class="{% if active_tab != 'register' %}btn-pixel-primary{% else %}btn-pixel-secondary{% endif %} flex-fill"
+                        onclick="switchAuthTab('login')"
+                    >Вход</button>
+                    <button
+                        type="button"
+                        id="tabRegBtn"
+                        class="{% if active_tab == 'register' %}btn-pixel-primary{% else %}btn-pixel-secondary{% endif %} flex-fill"
+                        onclick="switchAuthTab('register')"
+                    >Регистрация</button>
+                </div>
+
+                {% if error %}
+                    <div class="p-3 mb-3" style="background-color: #361a1a; color: #f5bcbc;">
+                        {{ error }}
+                    </div>
+                {% endif %}
+
+                <div id="login_box" style="display: {% if active_tab == 'register' %}none{% else %}block{% endif %};">
+                    <h1 class="h5 fw-bold mb-3">Вход в аккаунт</h1>
+                    <form action="/login" method="post">
+                        <div class="mb-3">
+                            <label class="form-label text-secondary">Логин (username)</label>
+                            <input type="text" name="username" class="form-control" placeholder="Логин (username)" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-secondary">Пароль</label>
+                            <input type="password" name="password" class="form-control" placeholder="Пароль" required>
+                        </div>
+                        <button type="submit" class="btn-pixel-primary w-100">Войти</button>
+                    </form>
+                </div>
+
+                <div id="reg_box" style="display: {% if active_tab == 'register' %}block{% else %}none{% endif %};">
+                    <h1 class="h5 fw-bold mb-3">Регистрация</h1>
+                    <form action="/register" method="post">
+                        <div class="mb-3">
+                            <label class="form-label text-secondary">Придумайте логин</label>
+                            <input type="text" name="username" class="form-control" placeholder="Придумайте логин" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-secondary">Придумайте пароль</label>
+                            <input type="password" name="password" class="form-control" placeholder="Придумайте пароль" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-secondary">Роль</label>
+                            <select name="role" class="form-select">
+                                <option value="игрок">Игрок</option>
+                                <option value="автор">Автор модов</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-pixel-primary w-100">Зарегистрироваться</button>
+                    </form>
+                </div>
+
+                <div class="mt-3 pt-3" style="border-top: 1px solid #2a303a;">
+                    <a href="/" class="text-secondary" style="font-size: 12px;">На главную</a>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+{% endblock %}
 
-<div id="reg_box" style="display: none;">
-    <h2>Регистрация</h2>
-    <form action="/register" method="post">
-        <p><input type="text" name="username" placeholder="Придумайте логин" required></p>
-        <p><input type="password" name="password" placeholder="Придумайте пароль" required></p>
-        <p>Роль:
-            <select name="role">
-                <option value="игрок">Игрок</option>
-                <option value="автор">Автор модов</option>
-            </select>
-        </p>
-        <button type="submit">Зарегистрироваться</button>
-    </form>
-</div>
+{% block scripts %}
+<script>
+function switchAuthTab(tab) {
+    const loginBox = document.getElementById('login_box');
+    const regBox = document.getElementById('reg_box');
+    const loginBtn = document.getElementById('tabLoginBtn');
+    const regBtn = document.getElementById('tabRegBtn');
+    if (tab === 'register') {
+        loginBox.style.display = 'none';
+        regBox.style.display = 'block';
+        loginBtn.className = 'btn-pixel-secondary flex-fill';
+        regBtn.className = 'btn-pixel-primary flex-fill';
+    } else {
+        loginBox.style.display = 'block';
+        regBox.style.display = 'none';
+        loginBtn.className = 'btn-pixel-primary flex-fill';
+        regBtn.className = 'btn-pixel-secondary flex-fill';
+    }
+}
+</script>
+{% endblock %}

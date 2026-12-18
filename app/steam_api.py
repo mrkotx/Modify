@@ -7,6 +7,22 @@ SEARCH_ALIASES = {
     "GTA V": "Grand Theft Auto V",
 }
 
+STEAM_COVERS = {
+    'The Elder Scrolls V: Skyrim': 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/489830/library_600x900.jpg',
+    'The Witcher 3': 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/292030/library_600x900.jpg',
+    'Fallout 4': 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/377160/library_600x900.jpg',
+    "Baldur's Gate 3": 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1086940/library_600x900.jpg',
+    'Stardew Valley': 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/413150/library_600x900.jpg',
+    'GTA V': 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3240220/library_600x900.jpg',
+    'Cyberpunk 2077': 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1091500/library_600x900.jpg',
+    'Minecraft': '/static/img/minecraft_cover.svg',
+}
+
+
+def get_game_cover(game_name: str) -> str:
+    # вертикальные обложки игр как в Steam
+    return STEAM_COVERS.get(game_name, '/static/img/fallback_cover.svg')
+
 
 @lru_cache(maxsize=32)
 def get_steam_game_info(game_name : str) -> dict | None:
@@ -45,4 +61,3 @@ def get_steam_game_info(game_name : str) -> dict | None:
         }
     except Exception:
         return None
-

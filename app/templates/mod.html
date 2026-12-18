@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}{% if mod_deploy %}{{ mod_deploy[0][0] }} | Modify{% else %}Мод | Modify{% endif %}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <button type="button" onclick="history.back()" class="btn-pixel-secondary">Назад</button>
+    <a href="/" class="btn-pixel-secondary">На главную</a>
+</div>
+
+{% if mod_deploy %}
+    {% for title, description, game, category, author, downloads, rating, upload_date, has_instructions in mod_deploy %}
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="pixel-window mb-4">
+                    <div class="retro-bar">
+                        <span class="retro-bar-title">MOD // #{{ mod_id }}</span>
+                        <span class="retro-controls">
+                            <span class="retro-ctrl">_</span>
+                            <span class="retro-ctrl">□</span>
+                            <span class="retro-ctrl">x</span>
+                        </span>
+                    </div>
+                    <div class="p-4">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <span class="tag-flat">{{ game }}</span>
+                            <span class="tag-flat">{{ category }}</span>
+                            {% if has_instructions %}
+                                <span class="tag-flat tag-flat-green">Есть инструкция</span>
+                            {% else %}
+                                <span class="tag-flat">Без инструкции</span>
+                            {% endif %}
+                        </div>
+
+                        <h1 class="h3 fw-bold mb-3">{{ title }}</h1>
+
+                        <h2 class="h6 text-secondary text-uppercase mb-2">Описание</h2>
+                        <div class="mod-desc-box mb-4">{{ description }}</div>
+
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <a href="/download?mod_id={{ mod_id }}" class="btn-pixel-primary">Скачать</a>
+                            {% if current_user == author %}
+                                <form action="/delete_mod" method="post" class="d-inline">
+                                    <input type="hidden" name="mod_id" value="{{ mod_id }}">
+                                    <button type="submit" class="btn-pixel-danger">Удалить мод</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pixel-window">
+                    <div class="retro-bar">
+                        <span class="retro-bar-title">COMMENTS // {{ comments_deploy|length }}</span>
+                        <span class="retro-controls">
+                            <span class="retro-ctrl">_</span>
+                            <span class="retro-ctrl">□</span>
+                            <span class="retro-ctrl">x</span>
+                        </span>
+                    </div>
+                    <div class="p-4">
+                        {% if current_user %}
+                            <form action="/add_comment" method="post" class="mb-4 pb-3" style="border-bottom: 1px solid #2a303a;">
+                                <input type="hidden" name="mod_id" value="{{ mod_id }}">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                    <span class="text-secondary">Вы комментируете как: <strong class="text-light">{{ current_user }}</strong></span>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <label for="ratingInput" class="text-secondary mb-0">Оценка:</label>
+                                        <input id="ratingInput" type="number" name="rating" min="1" max="5" value="5" class="form-control form-control-sm" style="width: 72px;" required>
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <textarea name="text" rows="3" class="form-control" placeholder="Оставьте комментарий..." required></textarea>
+                                </div>
+                                <button type="submit" class="btn-pixel-primary">Отправить</button>
+                            </form>
+                        {% else %}
+                            <div class="comment-card mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <span class="text-secondary">Войдите в аккаунт, чтобы оставлять комментарии</span>
+                                <a href="/profile" class="btn-pixel-primary">Войти</a>
+                            </div>
+                        {% endif %}
+
+                        {% if comments_deploy %}
+                            {% for comment_id, username, text, rating, time in comments_deploy %}
+                                <div class="comment-card">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <a href="/profile?username={{ username }}" class="fw-bold">{{ username }}</a>
+                                            <span class="tag-flat">Оценка: {{ rating }}</span>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="text-secondary" style="font-size: 12px;">Дата: {{ time }}</span>
+                                            {% if username == current_user %}
+                                                <form action="/delete_comm" method="post" class="d-inline">
+                                                    <input type="hidden" name="comment_id" value="{{ comment_id }}">
+                                                    <input type="hidden" name="mod_id" value="{{ mod_id }}">
+                                                    <button type="submit" class="btn-pixel-danger" style="padding: 2px 8px; font-size: 11px;">Удалить</button>
+                                                </form>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="text-light">{{ text }}</div>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-secondary mb-0">Комментариев пока нет.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="pixel-window mb-4">
+                    <div class="retro-bar">
+                        <span class="retro-bar-title">INFO</span>
+                        <span class="retro-controls">
+                            <span class="retro-ctrl">_</span>
+                            <span class="retro-ctrl">x</span>
+                        </span>
+                    </div>
+                    <div class="p-3">
+                        <div class="d-flex justify-content-between py-2" style="border-bottom: 1px solid #2a303a;">
+                            <span class="text-secondary">Автор</span>
+                            <a href="/profile?username={{ author }}" class="fw-bold">{{ author }}</a>
+                        </div>
+                        <div class="d-flex justify-content-between py-2" style="border-bottom: 1px solid #2a303a;">
+                            <span class="text-secondary">Игра</span>
+                            <a href="{{ build_menu_url(game=game) }}">{{ game }}</a>
+                        </div>
+                        <div class="d-flex justify-content-between py-2" style="border-bottom: 1px solid #2a303a;">
+                            <span class="text-secondary">Рейтинг</span>
+                            <strong class="text-light">{{ rating }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-2" style="border-bottom: 1px solid #2a303a;">
+                            <span class="text-secondary">Скачивания</span>
+                            <strong class="text-light">{{ downloads }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-2">
+                            <span class="text-secondary">Дата обновления</span>
+                            <span>{{ upload_date }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                {% if steam_info %}
+                    <div class="pixel-window">
+                        <div class="retro-bar">
+                            <span class="retro-bar-title">STEAM_API</span>
+                            <span class="retro-controls">
+                                <span class="retro-ctrl">_</span>
+                                <span class="retro-ctrl">x</span>
+                            </span>
+                        </div>
+                        <div class="p-3">
+                            <img src="{{ steam_info.image }}" alt="{{ game }}" class="w-100 mb-3">
+                            <div class="fw-bold mb-1">{{ steam_info.name }}</div>
+                            <div class="text-secondary mb-3" style="font-size: 12px;">
+                                Цена в Steam: {{ steam_info.price }}<br>
+                                Metascore: {{ steam_info.metascore }}
+                            </div>
+                            <a href="{{ steam_info.steam_url }}" target="_blank" class="btn-pixel-secondary d-block text-center">Открыть в Steam</a>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endfor %}
+{% else %}
+    <div class="pixel-window p-4">
+        <p class="mb-0 text-secondary">Мод не найден.</p>
+    </div>
+{% endif %}
+{% endblock %}

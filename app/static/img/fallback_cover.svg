@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 90" shape-rendering="crispEdges">
+  <rect x="0" y="0" width="60" height="90" fill="#171b21"/>
+  <rect x="18" y="30" width="4" height="6" fill="#2b333e"/>
+  <rect x="38" y="28" width="4" height="8" fill="#2b333e"/>
+  <rect x="18" y="36" width="24" height="16" fill="#2b333e"/>
+  <rect x="22" y="41" width="4" height="4" fill="#7ec845"/>
+  <rect x="34" y="41" width="4" height="4" fill="#7ec845"/>
+  <text x="30" y="72" text-anchor="middle" fill="#8e96a3" font-family="monospace" font-size="6">MODIFY</text>
+</svg>
