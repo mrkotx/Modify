@@ -1,0 +1,361 @@
+/* Modify — flat dark 8-bit theme (solid surfaces, sharp corners) */
+
+:root {
+    --bg-canvas: #111316;
+    --bg-panel: #1c2026;
+    --bg-panel-alt: #16191e;
+    --bg-hover: #242a32;
+    --bg-bar: #232830;
+    --line-subtle: #2a303a;
+    --text-main: #e5e7eb;
+    --text-muted: #8e96a3;
+    --accent-green: #7ec845;
+    --accent-green-hover: #6cb436;
+    --accent-dark: #111316;
+    --danger-red: #b83b3b;
+    --danger-red-hover: #9e3131;
+}
+
+* {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+body {
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.55;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+a {
+    color: var(--accent-green);
+    text-decoration: none;
+}
+
+a:hover {
+    color: #9be066;
+}
+
+.pixel-font {
+    font-family: 'Press Start 2P', 'Pixelify Sans', monospace;
+    letter-spacing: 0.03em;
+}
+
+/* Navbar */
+.site-navbar {
+    background-color: var(--bg-panel);
+    border-bottom: 2px solid var(--line-subtle);
+    padding: 12px 0;
+}
+
+.brand-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-main);
+    font-size: 18px;
+}
+
+.brand-link:hover {
+    color: var(--accent-green);
+}
+
+.nav-item-link {
+    color: var(--text-muted);
+    font-size: 13px;
+    padding: 6px 10px;
+    display: inline-block;
+}
+
+.nav-item-link:hover,
+.nav-item-link.active {
+    color: var(--text-main);
+    background-color: var(--bg-hover);
+}
+
+/* Inputs & Buttons */
+.form-control,
+.form-select {
+    background-color: var(--bg-panel-alt);
+    color: var(--text-main);
+    border: 1px solid var(--line-subtle);
+    font-size: 13px;
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: var(--bg-panel-alt);
+    color: var(--text-main);
+    border-color: var(--accent-green);
+}
+
+.form-control::placeholder {
+    color: var(--text-muted);
+}
+
+.btn-pixel-primary {
+    background-color: var(--accent-green);
+    color: var(--accent-dark);
+    border: none;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 7px 14px;
+}
+
+.btn-pixel-primary:hover {
+    background-color: var(--accent-green-hover);
+    color: var(--accent-dark);
+}
+
+.btn-pixel-secondary {
+    background-color: var(--bg-hover);
+    color: var(--text-main);
+    border: none;
+    font-size: 13px;
+    padding: 7px 14px;
+}
+
+.btn-pixel-secondary:hover {
+    background-color: #2d343f;
+    color: #ffffff;
+}
+
+.btn-pixel-danger {
+    background-color: var(--danger-red);
+    color: #ffffff;
+    border: none;
+    font-size: 13px;
+    padding: 7px 14px;
+}
+
+.btn-pixel-danger:hover {
+    background-color: var(--danger-red-hover);
+    color: #ffffff;
+}
+
+/* Retro flat window strip (inspired by retro UI without noisy borders) */
+.pixel-window {
+    background-color: var(--bg-panel);
+}
+
+.retro-bar {
+    background-color: var(--bg-bar);
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.retro-bar-title {
+    font-family: 'Press Start 2P', 'Pixelify Sans', monospace;
+    font-size: 10px;
+    color: var(--text-main);
+    text-transform: uppercase;
+}
+
+.retro-controls {
+    display: inline-flex;
+    gap: 4px;
+}
+
+.retro-ctrl {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    line-height: 12px;
+    text-align: center;
+    background-color: var(--bg-panel);
+    color: var(--text-muted);
+    font-size: 10px;
+}
+
+/* Steam-style vertical game cards on home page */
+.game-tile {
+    display: block;
+    background-color: var(--bg-panel);
+    color: var(--text-main);
+    height: 100%;
+    transition: background-color 0.1s steps(2);
+}
+
+.game-tile:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-main);
+}
+
+.game-tile:hover .game-tile-title {
+    color: var(--accent-green);
+}
+
+.game-poster {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    background-color: var(--bg-panel-alt);
+    overflow: hidden;
+}
+
+.game-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.game-tile-meta {
+    padding: 12px 14px;
+}
+
+.game-tile-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 4px;
+}
+
+.game-tile-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* Peeking cat mascot sitting on the mods wall */
+.mods-wall-wrap {
+    position: relative;
+    margin-top: 48px;
+}
+
+.mascot-peek {
+    position: absolute;
+    top: -42px;
+    right: 24px;
+    width: 112px;
+    height: 56px;
+    z-index: 5;
+    transition: transform 0.12s steps(2);
+    pointer-events: auto;
+}
+
+.mascot-peek:hover {
+    transform: translateY(-4px);
+}
+
+/* Filter chips & Mod list items */
+.filter-chip {
+    display: inline-block;
+    background-color: var(--bg-panel-alt);
+    color: var(--text-muted);
+    padding: 5px 10px;
+    font-size: 12px;
+    margin: 0 4px 6px 0;
+}
+
+.filter-chip:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-main);
+}
+
+.filter-chip.active {
+    background-color: var(--accent-green);
+    color: var(--accent-dark);
+    font-weight: 700;
+}
+
+.mod-item {
+    background-color: var(--bg-panel-alt);
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.mod-item:hover {
+    background-color: var(--bg-hover);
+}
+
+.mod-item-title {
+    color: var(--text-main);
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.mod-item:hover .mod-item-title {
+    color: var(--accent-green);
+}
+
+.tag-flat {
+    display: inline-block;
+    background-color: var(--bg-bar);
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: 2px 7px;
+}
+
+.tag-flat-green {
+    background-color: #26381c;
+    color: var(--accent-green);
+}
+
+/* Mod detail & comments */
+.mod-desc-box {
+    background-color: var(--bg-panel-alt);
+    padding: 16px;
+    white-space: pre-line;
+}
+
+.comment-card {
+    background-color: var(--bg-panel-alt);
+    padding: 14px 16px;
+    margin-bottom: 8px;
+}
+
+/* Analytics bars */
+.stat-bar-track {
+    background-color: var(--bg-panel-alt);
+    height: 16px;
+    width: 100%;
+}
+
+.stat-bar-fill {
+    background-color: var(--accent-green);
+    height: 100%;
+}
+
+.table-pixel {
+    width: 100%;
+    color: var(--text-main);
+    font-size: 13px;
+}
+
+.table-pixel th {
+    background-color: var(--bg-bar);
+    color: var(--text-muted);
+    font-weight: 600;
+    padding: 10px 12px;
+}
+
+.table-pixel td {
+    padding: 10px 12px;
+    border-top: 1px solid var(--line-subtle);
+}
+
+.site-footer {
+    background-color: var(--bg-panel);
+    border-top: 2px solid var(--line-subtle);
+    color: var(--text-muted);
+    font-size: 12px;
+    padding: 14px 0;
+    margin-top: 48px;
+}

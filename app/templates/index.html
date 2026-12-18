@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if game %}{{ game }} — Моды | Modify{% elif search %}Поиск: {{ search }} | Modify{% else %}Modify — Каталог игр{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if games_cards is not none %}
+    <div class="mb-4">
+        <h1 class="pixel-font fs-5 mb-2">Каталог игр</h1>
+        <p class="text-secondary mb-0">Выберите игру для просмотра модов</p>
+    </div>
+
+    <div class="row g-4">
+        {% for g_name, mods_count, cover_url in games_cards %}
+            <div class="col-6 col-sm-4 col-lg-3">
+                <a href="{{ build_menu_url(game=g_name) }}" class="game-tile">
+                    <div class="game-poster">
+                        <img
+                            src="{{ cover_url }}"
+                            alt="{{ g_name }}"
+                            loading="lazy"
+                            onerror="this.onerror=null; this.src='/static/img/fallback_cover.svg';"
+                        >
+                    </div>
+                    <div class="game-tile-meta">
+                        <div class="game-tile-title">{{ g_name }}</div>
+                        <div class="game-tile-sub">Модов: {{ mods_count }}</div>
+                    </div>
+                </a>
+            </div>
+        {% endfor %}
+    </div>
+
+{% else %}
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {% if game and (search or category) %}
+                <a href="{{ build_menu_url(game=game, sort=sort) }}" class="btn-pixel-secondary">Сбросить фильтр</a>
+                <a href="/" class="btn-pixel-secondary">К играм</a>
+            {% else %}
+                <a href="/" class="btn-pixel-secondary">Назад</a>
+            {% endif %}
+        </div>
+        <span class="text-secondary">Найдено модов: <strong class="text-light">{{ mods|length }}</strong></span>
+    </div>
+
+    {% if game %}
+        <div class="pixel-window mb-4">
+            <div class="retro-bar">
+                <span class="retro-bar-title">GAME // {{ game }}</span>
+                <span class="retro-controls">
+                    <span class="retro-ctrl">_</span>
+                    <span class="retro-ctrl">□</span>
+                    <span class="retro-ctrl">x</span>
+                </span>
+            </div>
+            <div class="p-3 d-flex flex-wrap align-items-center gap-4">
+                {% if steam_info %}
+                    <img src="{{ steam_info.image }}" alt="{{ game }}" style="width: 260px; max-width: 100%; height: auto;">
+                    <div class="flex-grow-1">
+                        <h1 class="h4 fw-bold mb-2">{{ game }}</h1>
+                        <p class="mb-2 text-secondary">
+                            Steam: <span class="text-light">{{ steam_info.name }}</span> |
+                            Цена в Steam: <span class="text-light">{{ steam_info.price }}</span> |
+                            Metascore: <span class="text-light">{{ steam_info.metascore }}</span>
+                        </p>
+                        <a href="{{ steam_info.steam_url }}" target="_blank" class="btn-pixel-secondary d-inline-block">Открыть в Steam</a>
+                    </div>
+                {% else %}
+                    <div>
+                        <h1 class="h4 fw-bold mb-1">{{ game }}</h1>
+                        <p class="text-secondary mb-0">Список модификаций для {{ game }}</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    {% if search %}
+        <p class="mb-3 text-secondary">
+            Поиск{% if game %} в игре <strong class="text-light">{{ game }}</strong>{% endif %}:
+            <strong class="text-light">{{ search }}</strong>
+        </p>
+    {% endif %}
+
+    <div class="pixel-window p-3 mb-4">
+        <div class="mb-2">
+            <span class="text-secondary me-2">Сортировка:</span>
+            {% for sort_key, sort_title in sort_labels %}
+                <a
+                    href="{{ build_menu_url(game=game, search=search, sort=sort_key, category=category) }}"
+                    class="filter-chip {% if sort == sort_key %}active{% endif %}"
+                >{{ sort_title }}</a>
+            {% endfor %}
+        </div>
+        <div>
+            <span class="text-secondary me-2">Категория:</span>
+            <a
+                href="{{ build_menu_url(game=game, search=search, sort=sort, category=None) }}"
+                class="filter-chip {% if not category %}active{% endif %}"
+            >Все</a>
+            {% for cat in categories %}
+                <a
+                    href="{{ build_menu_url(game=game, search=search, sort=sort, category=cat) }}"
+                    class="filter-chip {% if category == cat %}active{% endif %}"
+                >{{ cat }}</a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="mods-wall-wrap">
+        <img src="/static/img/cat_peek.svg" alt="Modify mascot" class="mascot-peek">
+        <div class="pixel-window">
+            <div class="retro-bar">
+                <span class="retro-bar-title">MODS_LIST // {{ mods|length }}</span>
+                <span class="retro-controls">
+                    <span class="retro-ctrl">_</span>
+                    <span class="retro-ctrl">□</span>
+                    <span class="retro-ctrl">x</span>
+                </span>
+            </div>
+            <div class="p-3">
+                {% if mods %}
+                    {% for mod_id, title, mod_game, mod_category, downloads, rating, upload_date, author, has_instructions in mods %}
+                        <div class="mod-item">
+                            <div>
+                                <div class="mb-1">
+                                    <a href="/mod?mod_id={{ mod_id }}" class="mod-item-title">{{ title }}</a>
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <span class="tag-flat">{{ mod_game }}</span>
+                                    <span class="tag-flat">{{ mod_category }}</span>
+                                    {% if has_instructions %}
+                                        <span class="tag-flat tag-flat-green">С инструкцией</span>
+                                    {% endif %}
+                                    <span class="text-secondary" style="font-size: 12px;">
+                                        Автор: <a href="/profile?username={{ author }}">{{ author }}</a>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-3" style="font-size: 12px;">
+                                <span class="text-secondary">Оценка: <strong class="text-light">{{ rating }}</strong></span>
+                                <span class="text-secondary">Скачиваний: <strong class="text-light">{{ downloads }}</strong></span>
+                                <span class="text-secondary d-none d-md-inline">{{ upload_date }}</span>
+                                <a href="/mod?mod_id={{ mod_id }}" class="btn-pixel-secondary">Открыть</a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-secondary mb-0">Моды не найдены.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}
