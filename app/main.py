@@ -3,7 +3,9 @@ from fastapi.responses import PlainTextResponse, HTMLResponse, RedirectResponse
 
 from pathlib import Path
 from datetime import date
+import html as html_lib
 import sqlite3
+import urllib.parse
 
 try:
     from app.steam_api import get_steam_game_info
@@ -30,40 +32,130 @@ def render_steam_card(game_name: str) -> str:
     '''
 
 
+SORT_SQL = {
+    'downloads': 'ORDER BY downloads DESC',
+    'rating': 'ORDER BY rating DESC',
+    'date': 'ORDER BY upload_date DESC',
+    'title': 'ORDER BY title ASC',
+}
+
+SORT_LABELS = [
+    (None, 'По умолчанию'),
+    ('downloads', 'По скачиваниям'),
+    ('rating', 'По рейтингу'),
+    ('date', 'По дате'),
+    ('title', 'По названию А-Я'),
+]
+
+
+def build_menu_url(game: str = None, search: str = None, sort: str = None, category: str = None) -> str:
+    """Собирает URL для каталога с учётом активных фильтров и сортировки."""
+    params = {}
+    if game:
+        params['game'] = game
+    if search:
+        params['search'] = search
+    if category:
+        params['category'] = category
+    if sort:
+        params['sort'] = sort
+    if not params:
+        return '/'
+    return '/?' + urllib.parse.urlencode(params)
+
+
 # GET
 @app.get('/', response_class=HTMLResponse)
-def menu(game: str = None, search: str = None):
+def menu(game: str = None, search: str = None, sort: str = None, category: str = None):
     conn = sqlite3.connect(gen_dir / 'db' / 'modify.db')
     conn.create_function('MY_LOWER', 1, lambda x: x.lower() if x else x)
     cursor = conn.cursor()
     cursor.execute('SELECT DISTINCT game FROM mods')
     games = cursor.fetchall()
 
+    search_placeholder = f'Поиск мода в {game}...' if game else 'Поиск мода...'
+    hidden_inputs = ''
+    if game:
+        hidden_inputs += f'<input type="hidden" name="game" value="{html_lib.escape(game, quote=True)}">'
+    if category:
+        hidden_inputs += f'<input type="hidden" name="category" value="{html_lib.escape(category, quote=True)}">'
+    if sort:
+        hidden_inputs += f'<input type="hidden" name="sort" value="{html_lib.escape(sort, quote=True)}">'
+
     html = '<h1 style="display: inline-block; margin-right: 20px;"><a href="/" style="text-decoration: none; color: black;">Modify</a></h1>'
-    html += ('<form action="/" method="get" style="display: inline-block;">'
-             '<input type="text" name="search" placeholder="Поиск мода...">'
+    html += (f'<form action="/" method="get" style="display: inline-block;">'
+             f'{hidden_inputs}'
+             f'<input type="text" name="search" value="{html_lib.escape(search or "", quote=True)}" placeholder="{html_lib.escape(search_placeholder, quote=True)}">'
              '<button type="submit"> Найти </button></form>')
     html += '<a href="/profile" style="float: right;"><button> Профиль </button></a>'
-    if search:
-        html += '<a href="/"><button>Назад</button></a>'
-        cursor.execute("SELECT mod_id, title, game, category, downloads, rating FROM mods WHERE MY_LOWER(title) LIKE ?",
-                       (f'%{search.lower()}%',))
+
+    if search or game or category:
+        if game and (search or category):
+            html += f'<p><a href="{build_menu_url(game=game, sort=sort)}"><button>Сбросить фильтр</button></a> '
+            html += '<a href="/"><button>К играм</button></a></p>'
+        else:
+            html += '<p><a href="/"><button>Назад</button></a></p>'
+
+        if game:
+            html += f'<h2>{html_lib.escape(game)}</h2>'
+            html += render_steam_card(game)
+
+        if search:
+            scope = f' в игре {html_lib.escape(game)}' if game else ''
+            html += f'<p>Поиск{scope}: <b>{html_lib.escape(search)}</b></p>'
+
+        # сортировка
+        html += '<p>Сортировка: '
+        for sort_key, sort_title in SORT_LABELS:
+            url = build_menu_url(game=game, search=search, sort=sort_key, category=category)
+            label = f'<b>[{sort_title}]</b>' if sort == sort_key else sort_title
+            html += f'<a href="{url}"><button>{label}</button></a> '
+        html += '</p>'
+
+        # панель фильтра по категориям
+        if game:
+            cursor.execute('SELECT DISTINCT category FROM mods WHERE game = ?', (game,))
+        else:
+            cursor.execute('SELECT DISTINCT category FROM mods')
+        categories = [row[0] for row in cursor.fetchall()]
+
+        html += '<p>Категория: '
+        all_cat_url = build_menu_url(game=game, search=search, sort=sort, category=None)
+        all_cat_label = '<b>[Все]</b>' if not category else 'Все'
+        html += f'<a href="{all_cat_url}"><button>{all_cat_label}</button></a> '
+        for cat in categories:
+            cat_url = build_menu_url(game=game, search=search, sort=sort, category=cat)
+            cat_label = f'<b>[{cat}]</b>' if category == cat else cat
+            html += f'<a href="{cat_url}"><button>{cat_label}</button></a> '
+        html += '</p><hr>'
+
+        # формируем общий SQL запрос с фильтрами и сортировкой
+        conditions = []
+        params = []
+        if game:
+            conditions.append('game = ?')
+            params.append(game)
+        if search:
+            conditions.append('MY_LOWER(title) LIKE ?')
+            params.append(f'%{search.lower()}%')
+        if category:
+            conditions.append('category = ?')
+            params.append(category)
+
+        where_clause = 'WHERE ' + ' AND '.join(conditions)
+        order_clause = SORT_SQL.get(sort, '')
+        query = f'SELECT mod_id, title, game, category, downloads, rating, upload_date FROM mods {where_clause} {order_clause}'
+        cursor.execute(query, params)
         mods = cursor.fetchall()
-        for mod_id, title, game, category, downloads, rating in mods:
-            html += (f'<p><a href="/mod?mod_id={mod_id}"><button>{title}</button></a> | {game} | '
-                     f'Категория: {category} | Оценка: {rating} | Скачиваний: {downloads}</p>')
-    elif game:
-        html += '<a href="/"><button>Назад</button></a>'
-        html += f'<h2>{game}</h2>'
-        html += render_steam_card(game)
-        cursor.execute('SELECT mod_id, title, game, category, downloads, rating FROM mods WHERE game = ?', (game,))
-        mods = cursor.fetchall()
-        for mod_id, title, game, category, downloads, rating in mods:
-            html += (f'<p><a href="/mod?mod_id={mod_id}"><button>{title}</button></a> | {game} | '
-                     f'Категория: {category} | Оценка: {rating} | Скачиваний: {downloads}</p>')
+
+        if not mods:
+            html += '<p>Моды не найдены.</p>'
+        for mod_id, title, mod_game, mod_category, downloads, rating, upload_date in mods:
+            html += (f'<p><a href="/mod?mod_id={mod_id}"><button>{title}</button></a> | {mod_game} | '
+                     f'Категория: {mod_category} | Оценка: {rating} | Скачиваний: {downloads} | Дата: {upload_date}</p>')
     else:
         for obj in games:
-            html += f'<p><h1><a href="/?game={obj[0]}"><button>{obj[0]}</button></a></h1></p>'
+            html += f'<p><h1><a href="{build_menu_url(game=obj[0])}"><button>{obj[0]}</button></a></h1></p>'
 
     conn.close()
     return html
@@ -111,20 +203,21 @@ def profile(username: str = None, current_user: str = Cookie(default=None)):
 
 
 @app.get('/mod', response_class=HTMLResponse)
-def mode(mod_id: int, current_user : str = Cookie(default=None)):
+def mode(mod_id: int, current_user: str = Cookie(default=None)):
     conn = sqlite3.connect(gen_dir / 'db' / 'modify.db')
     cursor = conn.cursor()
     cursor.execute(
         'SELECT title, description, game, category, author, downloads, rating, upload_date FROM mods WHERE mod_id = ?',
         (mod_id,))
     mod_deploy = cursor.fetchall()
-    cursor.execute('SELECT username, text, rating, date FROM comments WHERE mod_id = ?',
+    cursor.execute('SELECT comment_id, username, text, rating, date FROM comments WHERE mod_id = ?',
                    (mod_id,))
     comments_deploy = cursor.fetchall()
 
     html = '<h1 style="display: inline-block; margin-right: 20px;"><a href="/" style="text-decoration: none; color: black;">Modify</a></h1>'
     html += '<h2 style="display: inline-block; margin-right: 20px"> Мод </h2>'
     html += '<button onclick="history.back()">Назад</button>'
+    html += '<a href="/profile" style="float: right;"><button> Профиль </button></a>'
     for title, description, game, category, author, downloads, rating, upload_date in mod_deploy:
         html += f'<p><h1>{title}</h1></p>'
         html += f'<p> Игра: {game}</p>'
@@ -137,6 +230,11 @@ def mode(mod_id: int, current_user : str = Cookie(default=None)):
         html += '<h1> Описание </h1>'
         html += f'<p>{description}</p>'
         html += f'<p><a href="/download?mod_id={mod_id}"><button> Скачать </button></a></p>'
+        if current_user == author:
+            html += f'''<form action="/delete_mod" method="post" style="display: inline;">
+                    <input type="hidden" name="mod_id" value="{mod_id}">
+                    <button type="submit">Удалить мод</button>
+                    </form>'''
     # комментарии
     html += '<h1> Комментарии </h1>'
     if current_user:
@@ -151,14 +249,21 @@ def mode(mod_id: int, current_user : str = Cookie(default=None)):
             '''
     else:
         html += f'<p>Войдите в аккаунт, чтобы оставлять комментарии: <a href="/profile"><button>Войти</button></a></p>'
-    for username, text, rating, time in comments_deploy:
+    for comment_id, username, text, rating, time in comments_deploy:
         html += f'<p><a href="/profile?username={username}"><button>{username}</button></a> Оценка: {rating} Дата: {time}</p>'
         html += f'<p>{text}</p>'
+        if username == current_user:
+            html += f'''<form action="/delete_comm" method="post" style="display: inline;">
+                    <input type="hidden" name="comment_id" value="{comment_id}">
+                    <input type="hidden" name="mod_id" value="{mod_id}">
+                    <button type="submit">Удалить</button>
+                    </form>'''
     conn.close()
     return html
 
+
 @app.get("/new_mod", response_class=HTMLResponse)
-def new_mod(current_user : str = Cookie(default=None)):
+def new_mod(current_user: str = Cookie(default=None)):
     if not current_user:
         return RedirectResponse(url="/profile", status_code=303)
     return (gen_dir / 'app' / 'templates' / 'new_mod.html').read_text(encoding='utf-8')
@@ -209,9 +314,10 @@ def register(username: str = Form(...),
     response.set_cookie(key='current_user', value=username)
     return response
 
+
 @app.post('/login', response_class=HTMLResponse)
-def login(username : str = Form(...),
-          password : str = Form(...)):
+def login(username: str = Form(...),
+          password: str = Form(...)):
     conn = sqlite3.connect(gen_dir / 'db' / 'modify.db')
     cursor = conn.cursor()
     cursor.execute("SELECT username, password FROM users WHERE username = ?"
@@ -229,19 +335,21 @@ def login(username : str = Form(...),
                 '<a href="/profile"><button>Попробовать снова</button></a> '
                 '<a href="/"><button>На главную</button></a>')
 
+
 @app.get('/logout')
 def logout():
     response = RedirectResponse(url='/', status_code=303)
     response.delete_cookie(key='current_user')
     return response
 
+
 @app.post('/add_mod')
-def add_mod(current_user : str = Cookie(default=None),
-            title : str = Form(...),
-            game : str = Form(...),
-            category : str = Form(...),
-            desc : str = Form(...),
-            has_instructions : bool = Form(False)):
+def add_mod(current_user: str = Cookie(default=None),
+            title: str = Form(...),
+            game: str = Form(...),
+            category: str = Form(...),
+            desc: str = Form(...),
+            has_instructions: bool = Form(False)):
     if not current_user:
         return RedirectResponse(url='/profile', status_code=303)
     conn = sqlite3.connect(gen_dir / 'db' / 'modify.db')
@@ -250,11 +358,13 @@ def add_mod(current_user : str = Cookie(default=None),
     downloads = 0
     today = str(date.today())
     new_id = cursor.execute("SELECT MAX(mod_id) FROM mods").fetchone()[0] + 1
-    cursor.execute("INSERT INTO mods (mod_id, title, game, category, author, description, has_instructions, rating, downloads, upload_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                   (new_id, title, game, category, current_user, desc, int(has_instructions), rating, downloads, today))
+    cursor.execute(
+        "INSERT INTO mods (mod_id, title, game, category, author, description, has_instructions, rating, downloads, upload_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (new_id, title, game, category, current_user, desc, int(has_instructions), rating, downloads, today))
     conn.commit()
     conn.close()
     return RedirectResponse(url="/profile", status_code=303)
+
 
 @app.post('/add_comment')
 def add_comment(mod_id: int = Form(...),
@@ -273,8 +383,43 @@ def add_comment(mod_id: int = Form(...),
     cursor.execute("INSERT INTO comments (comment_id, mod_id, username, rating, text, date) VALUES (?, ?, ?, ?, ?, ?)",
                    (new_id, mod_id, current_user, rating, text, today))
 
+    # пересчет рейтинга
     cursor.execute("SELECT ROUND(AVG(rating), 2) FROM comments WHERE mod_id = ?", (mod_id,))
-    new_avg_rate = cursor.fetchone()[0]
+    new_avg_rate = cursor.fetchone()[0] or 0
+    cursor.execute("UPDATE mods SET rating = ? WHERE mod_id = ?", (new_avg_rate, mod_id))
+    conn.commit()
+    conn.close()
+    return RedirectResponse(url=f'/mod?mod_id={mod_id}', status_code=303)
+
+
+@app.post('/delete_mod')
+def delete_mod(current_user=Cookie(default=None),
+               mod_id: int = Form(...)):
+    if not current_user:
+        return RedirectResponse(url='/profile', status_code=303)
+    conn = sqlite3.connect(gen_dir / 'db' / 'modify.db')
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM mods WHERE mod_id = ? AND author = ?", (mod_id, current_user))
+    if cursor.rowcount > 0:
+        cursor.execute("DELETE FROM comments WHERE mod_id = ?", (mod_id,))
+    conn.commit()
+    conn.close()
+    return RedirectResponse(url='/profile', status_code=303)
+
+
+@app.post('/delete_comm')
+def delete_comm(current_user=Cookie(default=None),
+                comment_id: int = Form(...),
+                mod_id: int = Form(...)):
+    if not current_user:
+        return RedirectResponse(url='/profile', status_code=303)
+    conn = sqlite3.connect(gen_dir / 'db' / 'modify.db')
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM comments WHERE username = ? AND comment_id = ?",
+                   (current_user, comment_id))
+    # пересчет рейтинга
+    cursor.execute("SELECT ROUND(AVG(rating), 2) FROM comments WHERE mod_id = ?", (mod_id,))
+    new_avg_rate = cursor.fetchone()[0] or 0
     cursor.execute("UPDATE mods SET rating = ? WHERE mod_id = ?", (new_avg_rate, mod_id))
     conn.commit()
     conn.close()
